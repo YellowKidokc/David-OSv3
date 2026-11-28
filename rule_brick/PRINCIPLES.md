@@ -1,5 +1,6 @@
 # Rule Brick governing principles
 
+0. Inspect the existing maps before drawing your own. Before organizing, classifying, or proposing structure for any folder, read its READMEs, indexes, manifests, receipts, and review logs first. The fastest way to make a mess worse is to organize against a scheme someone else already started — then there are two. (David ruling, 2026-11-27: "that is very true, that should probably be the first step.")
 1. Identity comes from content and provenance, never from a filename alone.
 2. Every conclusion names its evidence, counterevidence, unknowns, and engine.
 3. Confidence ranks proposals; confidence never grants authority to mutate files.

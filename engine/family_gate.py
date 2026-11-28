@@ -59,6 +59,56 @@ def _signals(family: list) -> list:
     return signals
 
 
+def gate_convergence(receipts: list, *, min_engines: int = 2) -> dict:
+    """David's protocol: independent engines vote; agreement is the evidence.
+
+    receipts: family receipts from DIFFERENT engines (seed_scan, link_family, …),
+              each normalized to {engine, family: [{path, score, reasons}]}.
+    A candidate backed by >= min_engines distinct engines is proposed;
+    anything backed by only one engine stays UNKNOWN and climbs. Engines are
+    assumed independent — running the same engine twice is not convergence.
+    """
+    backers = {}
+    for r in receipts:
+        engine = r.get("engine", "unknown")
+        for k in r.get("family", []):
+            backers.setdefault(k["path"], set()).add(engine)
+
+    converged = {p: sorted(e) for p, e in backers.items() if len(e) >= min_engines}
+    solo = {p: sorted(e) for p, e in backers.items() if len(e) < min_engines}
+
+    if converged:
+        top = max(converged.items(), key=lambda kv: len(kv[1]))
+        local = Review(
+            reviewer="family_vote",
+            answer=Answer.YES,
+            reason=f"{len(top[1])} independent engines agree: {', '.join(top[1])}",
+            evidence=tuple(converged.keys()),
+        )
+        proposition = f"The family is anchored at {top[0]} ({len(top[1])} engines agree)"
+    else:
+        local = Review(
+            reviewer="family_vote",
+            answer=Answer.UNKNOWN,
+            reason="no candidate backed by enough independent engines",
+            evidence=tuple(f"{p} ({'/'.join(e)})" for p, e in list(solo.items())[:8]),
+        )
+        proposition = "No family anchor reached convergence"
+
+    decision = evaluate(
+        question="Does this paper have an identified family in the corpus?",
+        proposition=proposition,
+        local_reviews=[local],
+    )
+    return {
+        "decision": decision.to_dict(),
+        "converged": converged,
+        "solo": solo,
+        "proposition": proposition,
+        "note": "convergence counts DISTINCT engines; two runs of one engine are one vote",
+    }
+
+
 def gate_family(receipt: dict, *, brick=None, session_id: str | None = None) -> dict:
     """Turn one family receipt into an escalation decision (+ prediction).
 

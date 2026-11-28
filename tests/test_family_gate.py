@@ -61,3 +61,29 @@ def test_prediction_recorded_when_brick_provided(tmp_path):
     assert 0 <= out["prediction"]["score"] <= 1
     brick.after_work(session_id=session["session_id"], status="complete", outcome="test")
     brick.close()
+
+
+def test_convergence_requires_distinct_engines():
+    from engine.family_gate import gate_convergence
+    lexical = {"engine": "seed_scan/0.1", "family": [
+        {"path": "manifest.md", "score": 0.95, "reasons": ["marker_match:X"]},
+        {"path": "other.md", "score": 0.5, "reasons": ["subject_match:y"]},
+    ]}
+    links = {"engine": "link_family/0.1", "family": [
+        {"path": "manifest.md", "score": 0.9, "reasons": ["links_direct"]},
+    ]}
+    out = gate_convergence([lexical, links])
+    assert "manifest.md" in out["converged"]
+    assert out["decision"]["answer"] == "YES"
+    assert out["decision"]["next_step"] == "ASK_JEV"
+    assert "other.md" in out["solo"]
+
+
+def test_convergence_abstains_on_split():
+    from engine.family_gate import gate_convergence
+    a = {"engine": "seed_scan/0.1", "family": [{"path": "x.md", "score": 0.9, "reasons": []}]}
+    b = {"engine": "link_family/0.1", "family": [{"path": "y.md", "score": 0.9, "reasons": []}]}
+    out = gate_convergence([a, b])
+    assert out["converged"] == {}
+    assert out["decision"]["answer"] == "UNKNOWN"
+    assert out["decision"]["next_step"] == "ASK_JEV"

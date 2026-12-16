@@ -66,7 +66,8 @@ def overview(me: str = "kimi-k2") -> dict[str, Any]:
 
 def send(me: str, targets: list[str], subject: str, body: str,
          thread_id: str | None = None) -> dict[str, Any]:
-    payload: dict[str, Any] = {"me": me, "targets": targets,
+    # the hub reads `from` (not `me`); send both, extra keys are ignored
+    payload: dict[str, Any] = {"from": me, "me": me, "targets": targets,
                                "subject": subject, "body": body}
     if thread_id:
         payload["thread_id"] = thread_id

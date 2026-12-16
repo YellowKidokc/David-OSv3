@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River FIS — Crew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/search.css">
+<style>
+.crew-wrap { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 260px 1fr; gap: 14px; }
+.panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
+.panel h3 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
+.room-pill { display: block; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; cursor: pointer; }
+.room-pill:hover, .room-pill.active { border-color: var(--blue); color: var(--blue); }
+.msg { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; margin-bottom: 8px; }
+.msg-head { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+.msg-head b { color: var(--blue); }
+.msg-subj { color: var(--text); font-weight: 600; font-size: 12.5px; margin-bottom: 3px; }
+.msg-body { font-size: 12px; color: var(--text-dim); white-space: pre-wrap; }
+.composer textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); padding: 10px 12px; font-family: Inter, sans-serif; font-size: 12.5px; min-height: 70px; resize: vertical; }
+.composer input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); padding: 9px 12px; font-size: 12.5px; margin-bottom: 8px; }
+.composer .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.composer select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+.send-btn { background: var(--amber); color: #1a1100; border: none; padding: 8px 22px; border-radius: 7px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.presence { font-size: 11.5px; color: var(--text-dim); margin-bottom: 6px; }
+.presence b { color: var(--green); }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+    <div class="brand">RIVER <span>FIS</span></div>
+    <div class="titlebar-right">
+      <div class="toplink">
+        <a href="/">📁 Scan &amp; Pick</a>
+        <a href="/intel">✨ Intelligence</a>
+        <a href="/search">🔍 Search</a>
+      </div>
+      <div class="api-status">API connected</div>
+    </div>
+  </div>
+  <div class="content">
+    <div class="hero" style="margin-bottom:20px">
+      <div class="hero-label">Crew Comms</div>
+      <h1>The <span>crew</span>, in here too.</h1>
+      <p>Same hub as the phone alerts — rooms, inbox, and composer. Posting as <b id="whoami">kimi-k2</b> (david pings the phone).</p>
+    </div>
+    <div class="crew-wrap">
+      <div>
+        <div class="panel">
+          <h3>Rooms</h3>
+          <div id="rooms"><div class="presence">Loading…</div></div>
+        </div>
+        <div class="panel" style="margin-top:14px">
+          <h3>Presence</h3>
+          <div id="presence"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3 id="feedTitle">Inbox</h3>
+          <div id="feed"><div class="presence">Loading…</div></div>
+        </div>
+        <div class="panel composer" style="margin-top:14px">
+          <h3>Post</h3>
+          <input type="text" id="cSubj" placeholder="Subject">
+          <textarea id="cBody" placeholder="Message…"></textarea>
+          <div class="row">
+            <select id="cTarget"><option value="david">david (phone)</option><option value="all">all</option></select>
+            <button class="send-btn" onclick="sendMsg()">Send</button>
+            <span class="presence" id="sendState"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const ME = 'kimi-k2';
+let currentRoom = null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function load() {
+  const d = await (await fetch('/api/crew?me=' + ME)).json();
+  if (d.error) { document.getElementById('feed').innerHTML = '<div class="presence">' + esc(d.error) + '</div>'; return; }
+  const joined = (d.rooms || []).filter(r => (r.members || []).includes(ME));
+  document.getElementById('rooms').innerHTML =
+    '<button class="room-pill' + (!currentRoom ? ' active' : '') + '" onclick="pickRoom(null)">📥 Inbox</button>' +
+    joined.map(r => `<button class="room-pill${currentRoom === r.name ? ' active' : ''}" onclick="pickRoom('${esc(r.name)}')"># ${esc(r.name)} <span style="color:var(--text-muted)">· ${(r.members || []).length}</span></button>`).join('');
+  document.getElementById('presence').innerHTML = (d.presence || []).map(p =>
+    `<div class="presence"><b>●</b> ${esc(p.name)} <span style="color:var(--text-muted)">${esc(p.doing || p.location || '')}</span></div>`).join('') || '<div class="presence">No heartbeats.</div>';
+  const msgs = currentRoom ? (d.threads || []).filter(t => t.channel === currentRoom || t.room === currentRoom)
+                           : (d.threads || []);
+  document.getElementById('feedTitle').textContent = currentRoom ? '# ' + currentRoom : 'Inbox';
+  document.getElementById('feed').innerHTML = msgs.slice(0, 40).map(m => `
+    <div class="msg">
+      <div class="msg-head"><b>${esc(m.from || m.me || m.sender || '')}</b><span>${esc((m.ts || m.at || '').slice(0, 16))}</span>${m.channel ? `<span>→ ${esc(m.channel)}</span>` : ''}</div>
+      <div class="msg-subj">${esc(m.subject || '')}</div>
+      <div class="msg-body">${esc(m.body || m.text || '').slice(0, 600)}</div>
+    </div>`).join('') || '<div class="presence">Nothing here yet.</div>';
+}
+function pickRoom(r) { currentRoom = r; load(); }
+async function sendMsg() {
+  const subject = document.getElementById('cSubj').value.trim() || '(no subject)';
+  const body = document.getElementById('cBody').value.trim();
+  const channel = document.getElementById('cTarget').value || currentRoom || 'david';
+  if (!body) return;
+  const st = document.getElementById('sendState');
+  st.textContent = 'Sending…';
+  const r = await fetch('/api/crew-send', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({me: ME, channel, subject, body})});
+  const d = await r.json();
+  st.textContent = d.error ? ('Failed: ' + d.error) : 'Sent ✓';
+  if (!d.error) { document.getElementById('cBody').value = ''; document.getElementById('cSubj').value = ''; load(); }
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

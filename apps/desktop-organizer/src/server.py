@@ -27,6 +27,7 @@ RECEIPTS_DIR = DATA_DIR / "receipts"
 sys.path.insert(0, str(SRC_DIR))
 
 from . import applier as applier_mod  # noqa: E402
+from . import crew as crew_mod  # noqa: E402
 from . import scanner as scanner_mod  # noqa: E402
 from . import searchdb  # noqa: E402
 from . import sidecar as sidecar_mod  # noqa: E402
@@ -111,6 +112,14 @@ class Handler(BaseHTTPRequestHandler):
                 q = qs.get("q", [""])[0]
                 limit = int(qs.get("limit", ["50"])[0])
                 self._send_json(searchdb.search(INDEXES_DIR, q, limit))
+            elif path == "/crew":
+                self._send(200, _page("crew.html"))
+            elif path == "/api/crew":
+                me = qs.get("me", ["kimi-k2"])[0]
+                self._send_json(crew_mod.overview(me))
+            elif path == "/api/crew-inbox":
+                me = qs.get("me", ["kimi-k2"])[0]
+                self._send_json(crew_mod.check_inbox(me))
             elif path == "/api/fisdoc":
                 p = qs.get("path", [""])[0]
                 doc = sidecar_mod.read_sidecar(Path(p)) if p else None
@@ -148,6 +157,11 @@ class Handler(BaseHTTPRequestHandler):
                                                body["ids"], body.get("action", ""),
                                                body.get("target_dir", ""))
                 self._send_json({"updated": n})
+            elif u.path == "/api/crew-send":
+                body = self._read_json()
+                self._send_json(crew_mod.send(
+                    body.get("me", "kimi-k2"), body.get("channel", "david"),
+                    body.get("subject", "(no subject)"), body.get("body", "")))
             elif u.path == "/api/run":
                 body = self._read_json()
                 opened, failed = [], []

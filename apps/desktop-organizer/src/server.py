@@ -120,6 +120,12 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/crew-inbox":
                 me = qs.get("me", ["kimi-k2"])[0]
                 self._send_json(crew_mod.check_inbox(me))
+            elif path == "/api/crew-thread":
+                self._send_json(crew_mod.thread(qs.get("id", [""])[0]))
+            elif path == "/api/crew-channel":
+                self._send_json(crew_mod.channel(qs.get("name", [""])[0]))
+            elif path == "/api/crew-worklog":
+                self._send_json(crew_mod.worklog())
             elif path == "/api/fisdoc":
                 p = qs.get("path", [""])[0]
                 doc = sidecar_mod.read_sidecar(Path(p)) if p else None
@@ -159,9 +165,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json({"updated": n})
             elif u.path == "/api/crew-send":
                 body = self._read_json()
+                targets = body.get("targets")
+                if isinstance(targets, str):
+                    targets = [targets]
+                targets = targets or ([body.get("channel")] if body.get("channel") else [])
                 self._send_json(crew_mod.send(
-                    body.get("me", "kimi-k2"), body.get("channel", "david"),
-                    body.get("subject", "(no subject)"), body.get("body", "")))
+                    body.get("me", "kimi-k2"), targets,
+                    body.get("subject", "(no subject)"), body.get("body", ""),
+                    body.get("thread_id") or None))
+            elif u.path == "/api/crew-room":
+                body = self._read_json()
+                self._send_json(crew_mod.room_action(
+                    body.get("room", ""), body.get("action", ""),
+                    body.get("member", ""), body.get("mode", ""),
+                    body.get("role", "")))
             elif u.path == "/api/run":
                 body = self._read_json()
                 opened, failed = [], []

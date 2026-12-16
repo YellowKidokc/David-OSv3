@@ -8,23 +8,66 @@
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/search.css">
 <style>
-.crew-wrap { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 260px 1fr; gap: 14px; }
-.panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
-.panel h3 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
-.room-pill { display: block; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; cursor: pointer; }
-.room-pill:hover, .room-pill.active { border-color: var(--blue); color: var(--blue); }
-.msg { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; margin-bottom: 8px; }
-.msg-head { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-.msg-head b { color: var(--blue); }
-.msg-subj { color: var(--text); font-weight: 600; font-size: 12.5px; margin-bottom: 3px; }
-.msg-body { font-size: 12px; color: var(--text-dim); white-space: pre-wrap; }
-.composer textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); padding: 10px 12px; font-family: Inter, sans-serif; font-size: 12.5px; min-height: 70px; resize: vertical; }
-.composer input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); padding: 9px 12px; font-size: 12.5px; margin-bottom: 8px; }
-.composer .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-.composer select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 10px; font-size: 12px; }
-.send-btn { background: var(--amber); color: #1a1100; border: none; padding: 8px 22px; border-radius: 7px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
-.presence { font-size: 11.5px; color: var(--text-dim); margin-bottom: 6px; }
-.presence b { color: var(--green); }
+:root { --amber: #fbbf24; }
+body { font-size: 13.5px; }
+.content { padding: 20px 26px 40px; }
+.nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.nav button { border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim); padding: 8px 14px; border-radius: 999px; font-size: 12px; cursor: pointer; font-family: Inter, sans-serif; }
+.nav button.active { color: var(--blue); border-color: var(--blue); background: var(--blue-dim); }
+.layout { display: grid; grid-template-columns: 300px minmax(420px, 1fr) 300px; gap: 14px; }
+.panel { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.panel-head { padding: 13px 15px 10px; border-bottom: 1px solid var(--border-dim); display: flex; align-items: center; gap: 10px; }
+.panel-head h2 { font-family: "Crimson Text", serif; font-size: 16px; margin: 0; color: var(--gold); }
+.panel-head span { margin-left: auto; color: var(--text-muted); font-size: 11.5px; }
+.list { padding: 8px; max-height: 62vh; overflow: auto; }
+.thread-card { width: 100%; text-align: left; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--border-dim); padding: 11px 9px; border-radius: 8px; cursor: pointer; font-family: Inter, sans-serif; font-size: 12.5px; }
+.thread-card:hover, .thread-card.active { background: var(--surface3); }
+.thread-card strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { color: var(--text-muted); font-size: 11px; margin-top: 4px; }
+.empty { color: var(--text-muted); padding: 22px; text-align: center; }
+.messages { padding: 18px; min-height: 420px; max-height: 60vh; overflow: auto; }
+.message { max-width: 82%; margin: 0 0 13px; padding: 11px 14px; border-radius: 12px; background: var(--surface3); border: 1px solid var(--border); }
+.message.david { margin-left: auto; border-color: rgba(212,175,55,0.5); background: rgba(212,175,55,0.07); }
+.message .who { color: var(--blue); font-size: 12px; font-weight: 700; }
+.message.david .who { color: var(--gold); }
+.message .body { white-space: pre-wrap; margin-top: 4px; font-size: 12.5px; }
+.message .when { color: var(--text-muted); font-size: 10.5px; margin-top: 7px; }
+.rooms { display: flex; gap: 7px; overflow: auto; padding: 10px 14px; border-bottom: 1px solid var(--border-dim); }
+.room-pill { border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); padding: 6px 12px; border-radius: 999px; font-size: 11.5px; cursor: pointer; font-family: Inter, sans-serif; }
+.room-pill.active { color: var(--blue); border-color: var(--blue); background: var(--blue-dim); }
+.presence { padding: 10px 14px; }
+.person { display: flex; align-items: center; gap: 9px; padding: 6px 2px; color: var(--text-dim); font-size: 12px; }
+.person strong { color: var(--text); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+.notice { margin: 12px; padding: 11px; border-left: 3px solid var(--gold); background: var(--bg); color: var(--text-dim); font-size: 11.5px; border-radius: 0 8px 8px 0; }
+.composer { margin-top: 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.targets { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 9px; }
+.target { border: 1px solid var(--border); background: var(--bg); color: var(--text-dim); padding: 5px 11px; border-radius: 999px; font-size: 11px; cursor: pointer; font-family: Inter, sans-serif; }
+.target.active { color: #06202c; background: var(--blue); border-color: var(--blue); font-weight: 600; }
+.compose-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.composer textarea { resize: vertical; min-height: 54px; width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-family: Inter, sans-serif; font-size: 12.5px; }
+.send { border: 0; border-radius: 9px; background: var(--amber); color: #1a1100; font-weight: 800; padding: 0 20px; cursor: pointer; }
+.send:disabled { opacity: .55; }
+.subject { width: 100%; background: transparent; color: var(--gold); border: 0; border-bottom: 1px solid var(--border-dim); padding: 4px 4px 8px; margin-bottom: 9px; outline: 0; font-family: Inter, sans-serif; font-size: 12.5px; }
+.small-action { border: 1px solid var(--border); background: var(--surface3); color: var(--text); border-radius: 8px; padding: 6px 11px; font-size: 11.5px; cursor: pointer; font-family: Inter, sans-serif; }
+.small-action:disabled { opacity: .45; cursor: not-allowed; }
+.link-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+.link-card { padding: 15px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg); color: var(--text); text-decoration: none; text-align: left; cursor: pointer; font-family: Inter, sans-serif; }
+.link-card:hover { border-color: var(--blue); }
+.link-card strong { display: block; color: var(--gold); font-family: "Crimson Text", serif; font-size: 14.5px; }
+.link-card span { display: block; color: var(--text-muted); font-size: 11.5px; margin-top: 4px; }
+.link-card.active { border-color: var(--blue); background: var(--blue-dim); }
+.mode-chip { display: inline-block; font-size: 10px; padding: 1px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); margin-left: 6px; }
+.mode-chip.open { color: var(--blue); border-color: var(--blue); }
+.mode-chip.broadcast { color: var(--green); border-color: var(--green); }
+.mode-chip.moderated { color: var(--purple); border-color: var(--purple); }
+.room-ctl { border: 1px solid var(--border-dim); border-radius: 10px; padding: 9px 11px; background: var(--bg); }
+.room-ctl summary { cursor: pointer; color: var(--gold); font-weight: 600; font-size: 12.5px; }
+.ctl-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.ctl-status { color: var(--text-muted); font-size: 11px; min-height: 15px; margin-top: 6px; }
+.studio-input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-family: Inter, sans-serif; }
+.studio-form { padding: 12px 14px; display: grid; gap: 9px; }
+@media (max-width: 1150px) { .layout { grid-template-columns: 260px 1fr; } .right { display: none; } }
 </style>
 </head>
 <body>
@@ -38,84 +81,202 @@
         <a href="/intel">✨ Intelligence</a>
         <a href="/search">🔍 Search</a>
       </div>
-      <div class="api-status">API connected</div>
+      <div class="api-status" id="healthDot">Connecting</div>
     </div>
   </div>
   <div class="content">
-    <div class="hero" style="margin-bottom:20px">
-      <div class="hero-label">Crew Comms</div>
-      <h1>The <span>crew</span>, in here too.</h1>
-      <p>Same hub as the phone alerts — rooms, inbox, and composer. Posting as <b id="whoami">kimi-k2</b> (david pings the phone).</p>
+    <nav class="nav" id="nav">
+      <button class="active" data-view="active">Active threads</button>
+      <button data-view="rooms">My rooms</button>
+      <button data-view="studio">Room studio</button>
+      <button data-view="lessons">Lessons</button>
+      <button data-view="worklog">Worklog</button>
+    </nav>
+    <div class="layout">
+      <aside class="panel"><div class="panel-head"><h2 id="leftTitle">Active threads</h2><span id="threadCount"></span></div><div id="threadList" class="list"></div></aside>
+      <section class="panel">
+        <div id="roomBar" class="rooms"></div>
+        <div class="panel-head"><h2 id="conversationTitle">Choose a conversation</h2><button id="refresh" class="small-action">Refresh</button></div>
+        <div id="content" class="messages"><div class="empty">Select an active thread or room.</div></div>
+      </section>
+      <aside class="panel right">
+        <div class="panel-head"><h2>Crew presence</h2><span>15 min</span></div>
+        <div id="presence" class="presence"></div>
+        <div class="panel-head"><h2>Verification rhythm</h2></div>
+        <div class="notice">Draft → independent check → API execution → code/NLP delta → human ruling. Repetition is recorded; agreement is not treated as proof.</div>
+      </aside>
     </div>
-    <div class="crew-wrap">
-      <div>
-        <div class="panel">
-          <h3>Rooms</h3>
-          <div id="rooms"><div class="presence">Loading…</div></div>
-        </div>
-        <div class="panel" style="margin-top:14px">
-          <h3>Presence</h3>
-          <div id="presence"></div>
-        </div>
-      </div>
-      <div>
-        <div class="panel">
-          <h3 id="feedTitle">Inbox</h3>
-          <div id="feed"><div class="presence">Loading…</div></div>
-        </div>
-        <div class="panel composer" style="margin-top:14px">
-          <h3>Post</h3>
-          <input type="text" id="cSubj" placeholder="Subject">
-          <textarea id="cBody" placeholder="Message…"></textarea>
-          <div class="row">
-            <select id="cTarget"><option value="david">david (phone)</option><option value="all">all</option></select>
-            <button class="send-btn" onclick="sendMsg()">Send</button>
-            <span class="presence" id="sendState"></span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <form id="composer" class="composer">
+      <input id="subject" class="subject" placeholder="Subject (optional)">
+      <div id="targets" class="targets"></div>
+      <div class="compose-row"><textarea id="body" placeholder="Message David, selected AIs, or several rooms in one relay call"></textarea><button id="send" class="send">Send</button></div>
+      <div id="sendStatus" class="meta"></div>
+    </form>
   </div>
 </div>
 <script>
 const ME = 'kimi-k2';
-let currentRoom = null;
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const state = { overview: null, thread: null, targets: new Set(['david']), view: 'active', preset: 'open' };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time = s => { if (!s) return ''; const d = new Date(s); return d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+const getJSON = async p => { const r = await fetch(p); const d = await r.json().catch(() => ({})); if (d.error) throw new Error(d.error); return d; };
+
 async function load() {
-  const d = await (await fetch('/api/crew?me=' + ME)).json();
-  if (d.error) { document.getElementById('feed').innerHTML = '<div class="presence">' + esc(d.error) + '</div>'; return; }
-  const joined = (d.rooms || []).filter(r => (r.members || []).includes(ME));
-  document.getElementById('rooms').innerHTML =
-    '<button class="room-pill' + (!currentRoom ? ' active' : '') + '" onclick="pickRoom(null)">📥 Inbox</button>' +
-    joined.map(r => `<button class="room-pill${currentRoom === r.name ? ' active' : ''}" onclick="pickRoom('${esc(r.name)}')"># ${esc(r.name)} <span style="color:var(--text-muted)">· ${(r.members || []).length}</span></button>`).join('');
-  document.getElementById('presence').innerHTML = (d.presence || []).map(p =>
-    `<div class="presence"><b>●</b> ${esc(p.name)} <span style="color:var(--text-muted)">${esc(p.doing || p.location || '')}</span></div>`).join('') || '<div class="presence">No heartbeats.</div>';
-  const msgs = currentRoom ? (d.threads || []).filter(t => t.channel === currentRoom || t.room === currentRoom)
-                           : (d.threads || []);
-  document.getElementById('feedTitle').textContent = currentRoom ? '# ' + currentRoom : 'Inbox';
-  document.getElementById('feed').innerHTML = msgs.slice(0, 40).map(m => `
-    <div class="msg">
-      <div class="msg-head"><b>${esc(m.from || m.me || m.sender || '')}</b><span>${esc((m.ts || m.at || '').slice(0, 16))}</span>${m.channel ? `<span>→ ${esc(m.channel)}</span>` : ''}</div>
-      <div class="msg-subj">${esc(m.subject || '')}</div>
-      <div class="msg-body">${esc(m.body || m.text || '').slice(0, 600)}</div>
-    </div>`).join('') || '<div class="presence">Nothing here yet.</div>';
+  const d = await getJSON('/api/crew?me=' + ME);
+  state.overview = d;
+  $('#healthDot').textContent = 'Live · ' + ME;
+  renderRooms(); renderPresence(); renderTargets(); renderView();
 }
-function pickRoom(r) { currentRoom = r; load(); }
-async function sendMsg() {
-  const subject = document.getElementById('cSubj').value.trim() || '(no subject)';
-  const body = document.getElementById('cBody').value.trim();
-  const channel = document.getElementById('cTarget').value || currentRoom || 'david';
-  if (!body) return;
-  const st = document.getElementById('sendState');
-  st.textContent = 'Sending…';
-  const r = await fetch('/api/crew-send', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({me: ME, channel, subject, body})});
-  const d = await r.json();
-  st.textContent = d.error ? ('Failed: ' + d.error) : 'Sent ✓';
-  if (!d.error) { document.getElementById('cBody').value = ''; document.getElementById('cSubj').value = ''; load(); }
+function renderRooms() {
+  const rooms = (state.overview.rooms || []).filter(r => (r.members || []).includes(ME)).slice(0, 6);
+  $('#roomBar').innerHTML = rooms.map(r => '<button class="room-pill" data-room="' + esc(r.name) + '">' + esc(r.name) + '</button>').join('') || '<span class="meta">No joined rooms yet</span>';
+  $$('[data-room]').forEach(b => b.onclick = () => openChannel(b.dataset.room));
 }
-load();
-setInterval(load, 30000);
+function renderPresence() {
+  const p = state.overview.presence || [];
+  $('#presence').innerHTML = p.length ? p.map(x => '<div class="person"><i class="dot"></i><div><strong>' + esc(x.name) + '</strong><div class="meta">' + esc(x.doing || x.location || 'available') + '</div></div></div>').join('') : '<div class="empty">No recent heartbeats.</div>';
+}
+function renderTargets() {
+  const rooms = (state.overview.rooms || []).filter(r => (r.members || []).includes(ME)).map(r => r.name);
+  const base = ['david', 'all', 'kimi', 'deepseek', 'gpt', 'claude', 'codex', 'gemini'];
+  const values = [...new Set([...base, ...rooms])];
+  $('#targets').innerHTML = values.map(v => '<button type="button" class="target ' + (state.targets.has(v) ? 'active' : '') + '" data-target="' + esc(v) + '">' + esc(v) + '</button>').join('');
+  $$('[data-target]').forEach(b => b.onclick = () => { const v = b.dataset.target; state.targets.has(v) ? state.targets.delete(v) : state.targets.add(v); renderTargets(); });
+}
+function renderView() {
+  const v = state.view;
+  $('#leftTitle').textContent = { active: 'Active threads', rooms: 'My rooms', studio: 'Room studio', lessons: 'Lessons', worklog: 'Worklog' }[v] || v;
+  if (v === 'active') renderThreads(); else if (v === 'rooms') renderRoomList(); else if (v === 'studio') renderStudio(); else if (v === 'lessons') renderLessons(); else renderWorklog();
+}
+function renderThreads() {
+  const ts = state.overview.threads || [];
+  $('#threadCount').textContent = ts.length;
+  $('#threadList').innerHTML = ts.length ? ts.map(t => '<button class="thread-card" data-thread="' + esc(t.thread_id) + '"><strong>' + esc(t.subject || t.body_excerpt || 'Conversation') + '</strong><div class="meta">' + esc(t.channel) + ' · ' + esc(t.last_from) + ' · ' + time(t.last_at) + ' · ' + t.message_count + ' messages</div></button>').join('') : '<div class="empty">No active threads.</div>';
+  $$('[data-thread]').forEach(b => b.onclick = () => openThread(b.dataset.thread));
+}
+function renderRoomList() {
+  const rs = (state.overview.rooms || []).filter(r => (r.members || []).includes(ME));
+  $('#threadCount').textContent = rs.length;
+  $('#threadList').innerHTML = rs.map(r => '<button class="thread-card" data-channel="' + esc(r.name) + '"><strong>' + esc(r.name) + '</strong><div class="meta">' + r.message_count + ' messages · ' + esc((r.members || []).join(', ')) + '</div></button>').join('') || '<div class="empty">No rooms joined.</div>';
+  $$('[data-channel]').forEach(b => b.onclick = () => openChannel(b.dataset.channel));
+}
+function renderLessons() {
+  const ls = state.overview.lessons || [];
+  $('#threadCount').textContent = ls.length;
+  $('#threadList').innerHTML = ls.map(l => '<button class="thread-card" data-lesson="' + esc(l.id) + '"><strong>' + esc(l.title) + '</strong><div class="meta">' + esc(l.scope) + ' · ' + esc(l.status) + '</div></button>').join('') || '<div class="empty">No lessons yet.</div>';
+  $$('[data-lesson]').forEach(b => b.onclick = () => { const l = ls.find(x => x.id === b.dataset.lesson); $('#conversationTitle').textContent = l.title; $('#content').innerHTML = '<div class="message"><div class="who">' + esc(l.author) + '</div><div class="body">' + esc(l.lesson) + '</div><div class="when">Next: ' + esc(l.do_next || 'not recorded') + '</div></div>'; });
+}
+async function renderWorklog() {
+  try {
+    const d = await getJSON('/api/crew-worklog');
+    $('#threadCount').textContent = 'today';
+    $('#threadList').innerHTML = '<div class="empty">Shared hourly timeline</div>';
+    $('#conversationTitle').textContent = 'Worklog';
+    $('#content').innerHTML = '<div class="message"><div class="body"><pre style="white-space:pre-wrap">' + esc(JSON.stringify(d.hours || d, null, 2)) + '</pre></div></div>';
+  } catch (x) { showError(x); }
+}
+/* ---- Room studio ---- */
+function modeChip(r) { return '<span class="mode-chip ' + esc(r.mode || 'open') + '">' + esc(r.mode || 'open') + (r.stopped ? ' · stopped' : '') + '</span>'; }
+function renderStudio() {
+  $('#threadCount').textContent = '';
+  $('#threadList').innerHTML = '<div class="empty">Pick a preset, name the room, done.</div>';
+  $('#conversationTitle').textContent = 'Room studio';
+  const rooms = state.overview.rooms || [];
+  const card = (mode, title, desc) => '<button type="button" class="link-card ' + (state.preset === mode ? 'active' : '') + '" data-preset="' + mode + '"><strong>' + title + '</strong><span>' + desc + '</span></button>';
+  $('#content').innerHTML =
+    '<div class="link-grid">' + card('open', 'Yellow room', 'Everyone in, everyone talks.') + card('broadcast', 'Read-only', 'Everyone reads; only you and named writers post.') + card('moderated', 'Advanced', 'Named writers; you hold and pass the floor.') + '</div>' +
+    '<div class="studio-form"><div class="meta">Preset: <b>' + esc(state.preset) + '</b> · mode and roles apply instantly</div>' +
+    '<input id="newRoomName" class="studio-input" placeholder="room name (lowercase, e.g. grace)">' +
+    '<input id="newRoomMembers" class="studio-input" placeholder="members to invite, comma separated (optional)">' +
+    '<button class="small-action" id="createRoomBtn">Create room</button><div class="ctl-status" id="createStatus"></div></div>' +
+    '<div class="panel-head"><h2>Rooms</h2><span>' + rooms.length + '</span></div>' +
+    '<div style="padding:12px 14px;display:grid;gap:9px">' + (rooms.length ? rooms.map(roomCtl).join('') : '<div class="empty">No rooms yet.</div>') + '</div>';
+  $$('[data-preset]').forEach(b => b.onclick = () => { state.preset = b.dataset.preset; renderStudio(); });
+  $('#createRoomBtn').onclick = createRoom;
+  $$('[data-ctl]').forEach(b => b.onclick = () => roomAction(b.dataset));
+  $$('[data-invite-btn]').forEach(b => b.onclick = () => { roomAction({ ctl: 'invite', room: b.dataset.room, member: $('#invite-' + b.dataset.room).value.trim() }); });
+}
+function roomCtl(r) {
+  const members = (r.members || []);
+  const roles = {}; (r.roles || []).forEach(x => roles[x.member] = x.role);
+  const memberList = members.map(m => esc(m) + (roles[m] ? '<span class="mode-chip">' + esc(roles[m]) + '</span>' : '')).join(', ') || '<span class="meta">nobody yet</span>';
+  const opts = members.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
+  return '<details class="room-ctl"><summary>' + esc(r.name) + ' ' + modeChip(r) + '</summary>' +
+    '<div class="meta" style="margin-top:7px">' + memberList + (r.turn_member ? ' · floor: ' + esc(r.turn_member) : '') + '</div>' +
+    '<div class="ctl-row"><button class="small-action" data-ctl="mode" data-room="' + esc(r.name) + '" data-mode="' + (r.mode === 'open' ? 'broadcast' : r.mode === 'broadcast' ? 'moderated' : 'open') + '">→ ' + esc(r.mode === 'open' ? 'broadcast' : r.mode === 'broadcast' ? 'moderated' : 'open') + '</button>' +
+    '<button class="small-action" data-ctl="' + (r.stopped ? 'start' : 'stop') + '" data-room="' + esc(r.name) + '">' + (r.stopped ? 'Start' : 'Stop') + '</button></div>' +
+    '<div class="ctl-row"><select id="floor-' + esc(r.name) + '" class="studio-input">' + opts + '</select><button class="small-action" data-ctl="turn" data-room="' + esc(r.name) + '">Pass floor</button>' +
+    '<select id="kick-' + esc(r.name) + '" class="studio-input">' + opts + '</select><button class="small-action" data-ctl="kick" data-room="' + esc(r.name) + '">Kick</button></div>' +
+    '<div class="ctl-row"><select id="role-m-' + esc(r.name) + '" class="studio-input">' + opts + '</select>' +
+    '<select id="role-r-' + esc(r.name) + '" class="studio-input"><option>writer</option><option>reader</option><option>admin</option></select>' +
+    '<button class="small-action" data-ctl="role" data-room="' + esc(r.name) + '">Set role</button></div>' +
+    '<div class="ctl-row"><input id="invite-' + esc(r.name) + '" class="studio-input" style="flex:1" placeholder="invite someone"><button class="small-action" data-invite-btn="1" data-room="' + esc(r.name) + '">Invite</button></div>' +
+    '<div class="ctl-status" id="ctlstatus-' + esc(r.name) + '"></div></details>';
+}
+async function postRoom(payload) {
+  const r = await fetch('/api/crew-room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+async function createRoom() {
+  const status = $('#createStatus'); status.textContent = '';
+  const name = $('#newRoomName').value.trim().toLowerCase();
+  const members = $('#newRoomMembers').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(name)) { status.textContent = 'room names: 2-32 chars, lowercase letters, digits, - and _'; return; }
+  const btn = $('#createRoomBtn'); btn.disabled = true;
+  try {
+    await postRoom({ room: name, action: 'join' });
+    if (state.preset !== 'open') await postRoom({ room: name, action: 'mode', mode: state.preset });
+    let invited = 0;
+    for (const m of members) { try { await postRoom({ room: name, action: 'invite', member: m }); invited++; if (state.preset !== 'open') { try { await postRoom({ room: name, action: 'role', member: m, role: 'writer' }); } catch (_) {} } } catch (_) {} }
+    status.textContent = 'Room "' + name + '" is live (' + state.preset + ')' + (invited ? ' · ' + invited + ' invited' : '') + '.';
+    await load();
+  } catch (x) { status.textContent = x.message; }
+  finally { btn.disabled = false; }
+}
+async function roomAction(d) {
+  const status = $('#ctlstatus-' + d.room); if (status) status.textContent = '';
+  try {
+    if (d.ctl === 'turn') d.member = $('#floor-' + d.room).value;
+    if (d.ctl === 'kick') d.member = $('#kick-' + d.room).value;
+    if (d.ctl === 'role') { d.member = $('#role-m-' + d.room).value; d.role = $('#role-r-' + d.room).value; }
+    await postRoom({ room: d.room, action: d.ctl, member: d.member || '', mode: d.mode || '', role: d.role || '' });
+    await load(); if (state.view === 'studio') renderStudio();
+  } catch (x) { if (status) status.textContent = x.message; else alert(x.message); }
+}
+async function openThread(id) {
+  try { const d = await getJSON('/api/crew-thread?id=' + encodeURIComponent(id)); state.thread = id; $('#conversationTitle').textContent = (d.messages[0] && d.messages[0].subject) || 'Conversation'; renderMessages(d.messages); } catch (x) { showError(x); }
+}
+async function openChannel(ch) {
+  try { const d = await getJSON('/api/crew-channel?name=' + encodeURIComponent(ch) + '&limit=80'); state.thread = null; state.targets = new Set([ch]); renderTargets(); $('#conversationTitle').textContent = ch; renderMessages(d.messages); } catch (x) { showError(x); }
+}
+function renderMessages(ms) {
+  $('#content').innerHTML = ms.length ? ms.map(m => '<article class="message ' + (m.from === 'david' ? 'david' : '') + '"><div class="who">' + esc(m.from) + ' · ' + esc(m.channel) + '</div>' + (m.subject ? '<strong>' + esc(m.subject) + '</strong>' : '') + '<div class="body">' + esc(m.body) + '</div><div class="when">' + time(m.created_at) + '</div></article>').join('') : '<div class="empty">No messages yet.</div>';
+  $('#content').scrollTop = $('#content').scrollHeight;
+}
+async function send(e) {
+  e.preventDefault();
+  const body = $('#body').value.trim(), targets = [...state.targets];
+  if (!body || !targets.length) return;
+  $('#send').disabled = true; $('#sendStatus').textContent = 'Relaying to ' + targets.join(', ') + '…';
+  try {
+    const r = await fetch('/api/crew-send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ me: ME, targets, subject: $('#subject').value.trim(), body, thread_id: state.thread }) });
+    const d = await r.json().catch(() => ({}));
+    if (d.error) throw new Error(d.error);
+    $('#body').value = ''; $('#subject').value = '';
+    $('#sendStatus').textContent = 'Delivered ' + d.delivered + ' of ' + d.requested + ' · receipts recorded';
+    await load(); if (state.thread) await openThread(state.thread);
+  } catch (x) { $('#sendStatus').textContent = x.message; }
+  finally { $('#send').disabled = false; }
+}
+function showError(x) { $('#content').innerHTML = '<div class="notice">' + esc(x.message) + '</div>'; }
+$('#composer').onsubmit = send;
+$('#refresh').onclick = load;
+$$('#nav button').forEach(b => b.onclick = () => { $$('#nav button').forEach(x => x.classList.remove('active')); b.classList.add('active'); state.view = b.dataset.view; renderView(); });
+load().catch(x => { $('#healthDot').textContent = 'Error'; showError(x); });
+setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 30000);
 </script>
 </body>
 </html>

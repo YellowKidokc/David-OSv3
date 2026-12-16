@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River FIS — Search Everything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/search.css">
+</head>
+<body>
+
+<div class="window">
+  <div class="titlebar">
+    <div class="dots">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    </div>
+    <div class="brand">RIVER <span>FIS</span></div>
+    <div class="titlebar-right">
+      <div class="toplink">
+        <a href="/">📁 Scan &amp; Pick</a>
+        <a href="/intel">✨ Intelligence</a>
+      </div>
+      <div class="api-status">API connected</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="hero">
+      <div class="hero-label">Search Everything</div>
+      <h1>Ask the <span>FIS documents</span>.</h1>
+      <p>Every scanned folder carries a folder.fis.json document — each file's proposed name, tags, domain, fingerprint, and a content preview. Each scope (Desktop, Documents, Downloads, OneDrive…) gets its own SQLite DB. This search reads them all.</p>
+    </div>
+
+    <div class="search-row">
+      <input type="text" id="q" class="search-box" placeholder="master equation, invoice, IMG_2419, lemma …" autofocus>
+      <button class="search-btn" onclick="runSearch()">Search</button>
+    </div>
+    <div class="meta-line" id="metaLine">Loading index stats…</div>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+
+<!-- FIS doc modal -->
+<div class="modal-bg" id="modal" onclick="if (event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title mono" id="modalTitle">.fis.json</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body"><pre class="fisdoc" id="modalBody"></pre></div>
+  </div>
+</div>
+
+<script>
+const q = document.getElementById('q');
+const results = document.getElementById('results');
+const metaLine = document.getElementById('metaLine');
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+async function loadStats() {
+  const s = await (await fetch('/api/search-stats')).json();
+  if (!s.docs) {
+    metaLine.textContent = 'No indexes yet — scan a folder first. Each scope (Desktop, Documents, Downloads, OneDrive…) gets its own SQLite DB.';
+    return;
+  }
+  metaLine.textContent = s.scopes.map(sc =>
+    `${sc.scope}: ${fmt(sc.docs)} docs`).join('  ·  ');
+}
+loadStats();
+
+q.addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+
+let lastTimer = null;
+q.addEventListener('input', () => {
+  clearTimeout(lastTimer);
+  lastTimer = setTimeout(runSearch, 250);
+});
+
+async function runSearch() {
+  const query = q.value.trim();
+  if (!query) { results.innerHTML = ''; loadStats(); return; }
+  const data = await (await fetch('/api/search?q=' + encodeURIComponent(query) + '&limit=50')).json();
+  if (!data.results || !data.results.length) {
+    results.innerHTML = '<div class="empty">No FIS documents match.</div>';
+    metaLine.textContent = `${data.ms} ms`;
+    return;
+  }
+  metaLine.textContent = `${fmt(data.count)} matches · ${data.ms} ms · showing ${data.results.length}`;
+  results.innerHTML = data.results.map(r => `
+    <div class="result" onclick="openDoc('${encodeURIComponent(r.path)}')">
+      <div class="result-head">
+        <div class="result-name">${esc(r.name)}</div>
+        <div class="result-ext">${esc(r.ext || '')}</div>
+        ${r.scope ? `<div class="tag" style="margin-left:auto">${esc(r.scope)}</div>` : ''}
+      </div>
+      <div class="result-path">${esc(r.dir)}</div>
+      ${r.snippet ? `<div class="result-snippet">${r.snippet}</div>` : ''}
+      <div class="result-tags">
+        ${r.domain ? `<span class="tag domain">${esc(r.domain)}</span>` : ''}
+        ${r.tags ? r.tags.split(',').filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('') : ''}
+        ${r.rename_decision ? `<span class="tag decision">${esc(r.rename_decision.replace('propose_', ''))}</span>` : ''}
+        ${r.proposed_name && r.proposed_name !== r.name ? `<span class="tag">→ ${esc(r.proposed_name)}</span>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+async function openDoc(pathEnc) {
+  const res = await fetch('/api/fisdoc?path=' + pathEnc);
+  const data = await res.json();
+  document.getElementById('modalTitle').textContent = res.ok ? data.source && data.source.name : 'not found';
+  document.getElementById('modalBody').textContent = res.ok
+    ? JSON.stringify(data, null, 2)
+    : (data.error || 'no .fis.json beside this file');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+
+</body>
+</html>

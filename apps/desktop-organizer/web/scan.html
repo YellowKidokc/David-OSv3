@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River FIS — Scan &amp; Pick</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/river.css">
+<style>
+.toplink { margin-left: auto; display: flex; gap: 10px; }
+.toplink a { color: var(--text-dim); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.toplink a:hover { color: var(--gold); border-color: var(--gold); }
+.err { color: var(--red); font-size: 12.5px; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+
+<div class="window">
+
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="dots">
+      <div class="dot r"></div>
+      <div class="dot y"></div>
+      <div class="dot g"></div>
+    </div>
+    <div class="brand">RIVER <span>FIS</span></div>
+    <div class="titlebar-right">
+      <div class="toplink">
+        <a href="/intel">✨ Intelligence Mode</a>
+        <a href="/search">🔍 Search Everything</a>
+      </div>
+      <div class="api-status">API connected</div>
+    </div>
+  </div>
+
+  <!-- Engines strip -->
+  <div class="engines">
+    <div class="engine">Manual Sort</div>
+    <div class="engine active">Desktop Organizer <span class="badge">FIS</span></div>
+    <div class="engine">Advanced Workbench</div>
+    <div class="engine">File Creation Automation</div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Pre-scan state -->
+    <div id="preScan">
+      <div class="hero">
+        <div class="hero-label">Step One</div>
+        <h1>Point River at a <span>folder</span>.</h1>
+        <p>We catalog every file, write a .fis.json document beside each one, propose lowercase_underscore names (smarter ones where we can), and surface what needs your attention. Nothing moves until you approve.</p>
+      </div>
+
+      <!-- Folder picker -->
+      <div class="picker-card">
+        <div class="section-label">Choose a Folder or Drive</div>
+        <div class="picker-row">
+          <input type="text" id="pickerInput" class="picker-input" placeholder="H:\Desktop  —  or paste any path" value="">
+          <button class="btn" onclick="pickFolder()">Browse…</button>
+        </div>
+
+        <div class="section-label" style="margin-top: 6px;">Quick Presets</div>
+        <div class="presets">
+          <div class="preset" data-path="H:\Desktop">
+            <div class="preset-icon">▣</div>
+            <div class="preset-name">Desktop (NAS)</div>
+            <div class="preset-path">H:\Desktop</div>
+          </div>
+          <div class="preset" data-path="C:\Users\David\Downloads">
+            <div class="preset-icon">↓</div>
+            <div class="preset-name">Downloads</div>
+            <div class="preset-path">~\Downloads</div>
+          </div>
+          <div class="preset" data-path="C:\Users\David\Documents">
+            <div class="preset-icon">▤</div>
+            <div class="preset-name">Documents</div>
+            <div class="preset-path">~\Documents</div>
+          </div>
+          <div class="preset" data-path="H:\Obsidian">
+            <div class="preset-icon">◉</div>
+            <div class="preset-name">Obsidian</div>
+            <div class="preset-path">H:\Obsidian</div>
+          </div>
+          <div class="preset" data-path="D:\GitHub">
+            <div class="preset-icon">⌨</div>
+            <div class="preset-name">Developer</div>
+            <div class="preset-path">D:\GitHub</div>
+          </div>
+          <div class="preset" data-path="H:\">
+            <div class="preset-icon">🖴</div>
+            <div class="preset-name">NAS root</div>
+            <div class="preset-path">H:\</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent scans -->
+      <div class="recent">
+        <div class="section-label">Recent Scans</div>
+        <div class="recent-list" id="recentList"><div class="recent-meta">No scans yet.</div></div>
+      </div>
+
+      <!-- What to do with this folder -->
+      <div class="picker-card">
+        <div class="section-label">What do you want done? <span style="color:var(--text-muted);letter-spacing:0;text-transform:none;font-weight:400">(a FIS document is always written into every folder)</span></div>
+        <div class="presets" style="grid-template-columns: repeat(4, 1fr);" id="actionChips">
+          <div class="preset action-chip selected" data-action="rename"><div class="preset-icon">✏</div><div class="preset-name">Rename</div><div class="preset-path">lowercase_underscore + smart names</div></div>
+          <div class="preset action-chip" data-action="organize"><div class="preset-icon">📂</div><div class="preset-name">Organize</div><div class="preset-path">group by type (_by_type/…)</div></div>
+          <div class="preset action-chip" data-action="delete"><div class="preset-icon">🗑</div><div class="preset-name">Delete</div><div class="preset-path">you pick items · quarantined</div></div>
+          <div class="preset action-chip" data-action="run"><div class="preset-icon">▶</div><div class="preset-name">Run</div><div class="preset-path">open files from the review</div></div>
+        </div>
+      </div>
+
+      <!-- Scan button -->
+      <div class="scan-action">
+        <button class="scan-btn" onclick="startScan()">Scan This Folder</button>
+      </div>
+      <div class="err" id="scanErr"></div>
+    </div>
+
+    <!-- Scan progress -->
+    <div id="scanProgress" class="scan-progress">
+      <div class="scan-spinner"></div>
+      <div class="scan-progress-label">Walking the file tree…</div>
+      <div class="scan-progress-path mono" id="scanCurrentPath">—</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Post-scan state -->
+    <div id="postScan" class="post-scan">
+      <div class="scan-summary">
+        <div class="scan-summary-header">
+          <div class="scan-summary-check">✓</div>
+          <div class="scan-summary-title">Scan complete — <span class="mono" id="scannedPath">—</span></div>
+        </div>
+        <div class="scan-summary-grid">
+          <div class="summary-stat">
+            <div class="summary-stat-num gold" id="filesScanned">0</div>
+            <div class="summary-stat-label">Files Scanned</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-num blue" id="duplicateGroups">0</div>
+            <div class="summary-stat-label">Duplicate Groups</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-num red" id="namingAnomalies">0</div>
+            <div class="summary-stat-label">Naming Anomalies</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-num green" id="protectedCount">0</div>
+            <div class="summary-stat-label">Protected (skipped)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-chooser-label">Choose how you want River to work through this scan</div>
+
+      <div class="mode-cards">
+        <div class="mode-card" onclick="window.location.href='/report?scan_id=' + encodeURIComponent(window.__scanId)">
+          <div class="mode-card-icon">📋</div>
+          <h3>Read the Report</h3>
+          <p>Executive summary: what we learned, evidence map, predicted actions, review gates.</p>
+          <div class="footnote">Start here · no changes</div>
+        </div>
+        <div class="mode-card recommended" onclick="window.location.href='/intel?scan_id=' + encodeURIComponent(window.__scanId)">
+          <div class="mode-card-icon">◈</div>
+          <h3>File Intelligence</h3>
+          <p>Review every rename proposal, approve or hold per file, then apply the approved batch. Everything is undoable.</p>
+          <div class="footnote">Best for most cases · guided</div>
+        </div>
+        <div class="mode-card" onclick="window.location.href='/search'">
+          <div class="mode-card-icon">🔍</div>
+          <h3>Search Everything</h3>
+          <p>The .fis.json documents from this scan are already in SQLite. Search the whole scope now.</p>
+          <div class="footnote">Instant · FTS5</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const pickerInput = document.getElementById('pickerInput');
+pickerInput.value = localStorage.getItem('riverScope') || 'H:\\Desktop';
+document.querySelectorAll('.preset').forEach(p => {
+  p.addEventListener('click', () => { pickerInput.value = p.dataset.path; pickerInput.focus(); });
+});
+
+function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+async function loadRecent() {
+  try {
+    const res = await fetch('/api/scans');
+    const scans = await res.json();
+    const el = document.getElementById('recentList');
+    if (!scans.length) { el.innerHTML = '<div class="recent-meta">No scans yet.</div>'; return; }
+    el.innerHTML = scans.slice(0, 6).map(s => `
+      <div class="recent-item" onclick="window.location.href='/intel?scan_id=${s.scan_id}'">
+        <div>
+          <div class="recent-path">${s.root}</div>
+          <div class="recent-meta">Scanned ${s.started_at || ''} · ${fmt(s.bytes)} bytes</div>
+        </div>
+        <div class="recent-stats"><strong>${fmt(s.files)}</strong> files · <strong>${fmt(s.naming_anomalies)}</strong> renames proposed</div>
+        <button class="btn btn-ghost">Open</button>
+      </div>`).join('');
+  } catch (e) { /* leave placeholder */ }
+}
+loadRecent();
+
+function pickFolder() {
+  // stdlib server has no folder dialog; prompt-style fallback
+  const p = prompt('Paste the folder path to scan:', pickerInput.value);
+  if (p) pickerInput.value = p;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('scanErr');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function applyScanSummary(scan) {
+  window.__scanId = scan.scan_id;
+  localStorage.setItem('riverScanId', scan.scan_id);
+  localStorage.setItem('riverScope', scan.root);
+  document.getElementById('scannedPath').textContent = scan.root;
+  document.getElementById('filesScanned').textContent = fmt(scan.files_scanned);
+  document.getElementById('duplicateGroups').textContent = fmt(scan.duplicate_groups);
+  document.getElementById('namingAnomalies').textContent = fmt(scan.naming_anomalies);
+  document.getElementById('protectedCount').textContent = fmt(scan.protected_count);
+}
+
+function selectedActions() {
+  return Array.from(document.querySelectorAll('.action-chip.selected'))
+    .map(c => c.dataset.action);
+}
+document.querySelectorAll('.action-chip').forEach(c => {
+  c.addEventListener('click', () => c.classList.toggle('selected'));
+});
+
+async function startScan() {
+  const scope = pickerInput.value.trim();
+  if (!scope) { showErr('Enter a folder path first.'); return; }
+  document.getElementById('scanErr').style.display = 'none';
+  document.getElementById('preScan').style.display = 'none';
+  document.getElementById('scanProgress').classList.add('active');
+  document.getElementById('scanCurrentPath').textContent = scope;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = '12%';
+  let poll = null;
+  try {
+    const res = await fetch('/api/scan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path: scope, smart: true, actions: selectedActions()})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'scan failed');
+    if (data.scan_id) {           // scan finished within the POST window
+      applyScanSummary(data);
+      finishUp();
+      return;
+    }
+    const sid = data.scan_id;
+    if (!sid) { showErr('Scan started but no scan id was returned.'); return; }
+    poll = setInterval(async () => {
+      try {
+        fill.style.width = Math.min(92, parseFloat(fill.style.width) + 6) + '%';
+        const st = await (await fetch('/api/scan-status?scan_id=' + sid)).json();
+        document.getElementById('scanCurrentPath').textContent = st.current_path || st.root || scope;
+        if (st.files_done) fill.style.width = Math.min(96, 40 + Math.log10(st.files_done + 1) * 12) + '%';
+        if (st.status === 'error') { clearInterval(poll); throw new Error(st.error || 'scan failed'); }
+        if (st.status === 'complete' && st.scan_id) {
+          clearInterval(poll);
+          applyScanSummary(st);
+          finishUp();
+        }
+      } catch (e) {
+        clearInterval(poll);
+        document.getElementById('scanProgress').classList.remove('active');
+        document.getElementById('preScan').style.display = 'block';
+        showErr('Scan failed: ' + e.message);
+      }
+    }, 800);
+  } catch (err) {
+    if (poll) clearInterval(poll);
+    document.getElementById('scanProgress').classList.remove('active');
+    document.getElementById('preScan').style.display = 'block';
+    showErr('Scan failed: ' + err.message);
+  }
+  function finishUp() {
+    fill.style.width = '100%';
+    setTimeout(() => {
+      document.getElementById('scanProgress').classList.remove('active');
+      document.getElementById('postScan').classList.add('active');
+    }, 250);
+  }
+}
+</script>
+
+</body>
+</html>

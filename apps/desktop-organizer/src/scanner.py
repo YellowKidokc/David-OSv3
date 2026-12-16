@@ -9,6 +9,7 @@ and SHA-256 is only computed for files that share a size group.
 """
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import sys
@@ -32,6 +33,7 @@ except Exception:  # fresh clone without engine on path
                 h.update(b)
         return h.hexdigest()
 
+from . import classify
 from . import naming, sidecar
 
 TEXT_EXT = {"md", "txt", "html", "htm", "json", "py", "js", "ts", "yaml", "yml",
@@ -90,6 +92,12 @@ def connect(db_path: Path) -> sqlite3.Connection:
         con.execute("ALTER TABLE files ADD COLUMN action TEXT DEFAULT ''")
     if "target_dir" not in cols:
         con.execute("ALTER TABLE files ADD COLUMN target_dir TEXT DEFAULT ''")
+    if "law" not in cols:
+        con.execute("ALTER TABLE files ADD COLUMN law TEXT DEFAULT ''")
+    if "chi" not in cols:
+        con.execute("ALTER TABLE files ADD COLUMN chi TEXT DEFAULT ''")
+    if "me" not in cols:
+        con.execute("ALTER TABLE files ADD COLUMN me TEXT DEFAULT ''")
     scan_cols = {r["name"] for r in con.execute("PRAGMA table_info(scans)")}
     if "actions" not in scan_cols:
         con.execute("ALTER TABLE scans ADD COLUMN actions TEXT DEFAULT ''")
@@ -234,18 +242,34 @@ def scan(root: Path, db_path: Path, *,
             protected_count += 1
             item.update(normalized_name=item["name"], proposed_name=item["name"],
                         rename_score=1.0, rename_decision="protected",
-                        smart_name="", domain="", tags="")
+                        smart_name="", domain="", tags="", law="", chi="", me="")
             return
         sample = "" if item["is_dir"] else read_text_preview(Path(item["path"]))
         prop = naming.propose_name(item["name"], item["rel_parts"], sample,
                                    smart=smart)
         item["content_preview"] = sample
+        # real FIS classification + Master Equation naming context
+        cls = classify.classify_text(sample) if sample else {}
+        law = cls.get("law", "")
+        chi = cls.get("chi", {})
+        me = classify.me_context(Path(item["path"])) if sample else {}
+        domain = cls.get("domain") or prop.domain
+        if me.get("me_primary") and prop.decision.startswith("propose"):
+            prop = naming.Proposal(
+                prop.original, prop.normalized, prop.smart,
+                classify.me_enrich_name(prop.proposed, me["me_primary"]),
+                prop.score, prop.decision, prop.reason + "; ME context",
+                prop.tags, domain)
+        item["law"] = law
+        item["chi"] = json.dumps(chi) if chi else ""
+        item["me"] = json.dumps(me) if me else ""
         existing = [t for t in (item.get("tags") or "").split(",") if t]
-        merged = sorted(set(prop.tags) | set(existing))
+        extra = ([law] if law else []) + [f"chi_{k}" for k in chi]
+        merged = sorted(set(prop.tags) | set(existing) | set(extra))
         item.update(
             normalized_name=prop.normalized, smart_name=prop.smart or "",
             proposed_name=prop.proposed, rename_score=prop.score,
-            rename_decision=prop.decision, domain=prop.domain,
+            rename_decision=prop.decision, domain=domain,
             tags=",".join(merged),
         )
         if prop.decision in ("propose_normalize", "propose_smart"):
@@ -286,6 +310,9 @@ def scan(root: Path, db_path: Path, *,
                     "reason": item["protect_reason"],
                     "tags": [t for t in item["tags"].split(",") if t],
                     "domain": item["domain"],
+                    "law": item.get("law", ""),
+                    "chi": json.loads(item["chi"]) if item.get("chi") else {},
+                    "me": json.loads(item["me"]) if item.get("me") else {},
                     "lane": "HOLD" if item["protected"] else "READY",
                 },
                 sha256=item.get("sha256", ""), size=item["size"],
@@ -308,8 +335,8 @@ def scan(root: Path, db_path: Path, *,
                    (scan_id, path, dir, name, ext, size, mtime, sha256, is_dir,
                     protected, protect_reason, normalized_name, smart_name,
                     proposed_name, rename_score, rename_decision, tags, domain,
-                    content_preview, action, target_dir, sidecar)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    content_preview, action, target_dir, law, chi, me, sidecar)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (scan_id, item["path"], item["dir"],
                  item["name"], Path(item["name"]).suffix.lower(),
                  item["size"], item["mtime"], item.get("sha256", ""),
@@ -318,7 +345,8 @@ def scan(root: Path, db_path: Path, *,
                  item["proposed_name"], item["rename_score"],
                  item["rename_decision"], item["tags"], item["domain"],
                  item.get("content_preview", ""), item.get("action", ""),
-                 item.get("target_dir", ""), item["sidecar"]))
+                 item.get("target_dir", ""), item.get("law", ""),
+                 item.get("chi", ""), item.get("me", ""), item["sidecar"]))
         con.execute(
             """UPDATE scans SET finished_at=?, files=?, folders=?, bytes=?,
                duplicate_groups=?, naming_anomalies=?, protected_count=?,
@@ -379,6 +407,9 @@ def write_folder_docs(root: Path, folders: list[dict[str, Any]],
                         "reason": e["protect_reason"],
                         "tags": [t for t in e["tags"].split(",") if t],
                         "domain": e["domain"],
+                        "law": e.get("law", ""),
+                        "chi": json.loads(e["chi"]) if e.get("chi") else {},
+                        "me": json.loads(e["me"]) if e.get("me") else {},
                         "lane": "HOLD" if e["protected"] else "READY",
                     },
                     sha256=e.get("sha256", ""), size=e["size"],
@@ -391,6 +422,9 @@ def write_folder_docs(root: Path, folders: list[dict[str, Any]],
             doc["actions"] = {"requested": list(actions)}
         if outcome is not None:
             doc.setdefault("actions", {})["outcome"] = outcome
+        if Path(folder) == Path(root):
+            doc["lossless_summary"] = classify.build_lossless_summary(
+                Path(root), files, folders, actions)
         try:
             written.append(sidecar.write_folder_doc(folder, doc))
         except OSError:

@@ -13,6 +13,9 @@
 .action-chip.selected .preset-icon, .action-chip.selected .preset-name { color: var(--gold); }
 .act-sel { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 5px; font-size: 11px; padding: 3px 6px; }
 .act-sel.delete { color: var(--red); border-color: var(--red); }
+.props-table tbody tr { cursor: pointer; }
+.props-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+.warnbar { margin: 0 28px 14px; padding: 12px 16px; border: 1px solid var(--amber); border-left: 3px solid var(--amber); border-radius: 8px; background: rgba(251,191,36,0.08); color: var(--amber); font-size: 12.5px; display: none; }
 
 .toplink { margin-left: auto; display: flex; gap: 10px; }
 .toplink a { color: var(--text-dim); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
@@ -108,12 +111,13 @@
     <input type="text" id="q" placeholder="filter by name or path…">
     <span style="margin-left:auto" class="mono" id="rowCount"></span>
   </div>
+  <div class="warnbar" id="warnbar"></div>
 
   <!-- Proposals table -->
   <div class="props">
     <table class="props-table">
       <thead>
-        <tr><th></th><th>Current name</th><th>Proposed</th><th>Kind</th><th>Score</th><th>Action</th><th>Folder</th><th>Decision</th></tr>
+        <tr><th><input type="checkbox" id="selectAll" title="select all"></th><th>Current name</th><th>Proposed</th><th>Kind</th><th>Score</th><th>Action</th><th>Folder</th><th>Decision</th></tr>
       </thead>
       <tbody id="rows"><tr><td colspan="8" class="mono" style="color:var(--text-muted)">Loading…</td></tr></tbody>
     </table>
@@ -170,12 +174,37 @@ async function init() {
   document.getElementById('stDupes').textContent = fmt(scan.duplicate_groups);
   document.getElementById('stBytes').textContent = fmt(scan.bytes);
   document.getElementById('filterbar').style.display = 'flex';
+  // Auto-approve anything at 99%+ — mechanical normalizations are safe.
+  const autoIds = rows.filter(r => !r.rename_approved && (r.rename_score || 0) >= 0.99
+    && (r.rename_decision.startsWith('propose_') || r.action)).map(r => r.id);
+  if (autoIds.length) {
+    await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({scan_id: scanId, ids: autoIds, approved: true})});
+    rows.forEach(r => { if (autoIds.includes(r.id)) r.rename_approved = 1; });
+  }
+  // Below 90%: say something.
+  const low = rows.filter(r => (r.rename_score || 0) < 0.90 && (r.rename_score || 0) > 0
+    && (r.rename_decision.startsWith('propose_') || r.action));
+  const wb = document.getElementById('warnbar');
+  if (low.length) {
+    wb.style.display = 'block';
+    wb.textContent = `⚠ ${fmt(low.length)} item${low.length > 1 ? 's' : ''} below 90% confidence — worth a look before you run the plan.`;
+  } else wb.style.display = 'none';
   render();
   loadChangesets();
 }
 init();
 
 q.addEventListener('input', render);
+document.getElementById('selectAll').addEventListener('change', async function() {
+  const list = visible().filter(r => isProposal(r) || r.action);
+  const ids = list.map(r => r.id);
+  if (!ids.length) { this.checked = false; return; }
+  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, ids, approved: this.checked})});
+  rows.forEach(r => { if (ids.includes(r.id)) r.rename_approved = this.checked ? 1 : 0; });
+  render();
+});
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
   document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
   c.classList.add('active');
@@ -210,8 +239,8 @@ function render() {
   if (!list.length) { tb.innerHTML = '<tr><td colspan="8" class="mono" style="color:var(--text-muted)">Nothing here.</td></tr>'; return; }
   tb.innerHTML = list.slice(0, 800).map(r => {
     const cls = r.rename_approved ? 'approved' : '';
-    const canDecide = isProposal(r);
-    return `<tr class="${cls}">
+    const canDecide = isProposal(r) || r.action;
+    return `<tr class="${cls}" onclick="if(!event.target.closest('select,button,input,a'))toggleRow(${r.id})">
       <td><input type="checkbox" ${r.rename_approved ? 'checked' : ''} ${canDecide ? '' : 'disabled'}
         onchange="decide(${r.id}, this.checked)" title="approve / hold"></td>
       <td class="name-before">${esc(r.name)}</td>
@@ -237,6 +266,12 @@ function render() {
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function shortDir(d) { return d ? (d.length > 46 ? '…' + d.slice(-45) : d) : ''; }
+
+async function toggleRow(id) {
+  const r = rows.find(x => x.id === id);
+  if (!r || (!isProposal(r) && !r.action)) return;
+  await decide(id, !r.rename_approved);
+}
 
 async function setAction(id, action) {
   let target_dir = '';
@@ -274,8 +309,7 @@ async function organizeAll() {
   render();
 }
 
-async function decide(id, approved) {
-  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+async function decide(id, approved) {  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({scan_id: scanId, ids: [id], approved})});
   const r = rows.find(x => x.id === id);
   if (r) r.rename_approved = approved ? 1 : 0;

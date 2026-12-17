@@ -1,0 +1,19 @@
+[package]
+name = "david-os"
+version = "0.1.0"
+edition = "2021"
+description = "David-OS — personal operating shell. Part 1: FIS Organizer (files). Parts planned: mass move, mass delete, mass understanding."
+
+[dependencies]
+tao = "0.34"
+wry = "0.47"
+tray-icon = "0.19"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+windows = { version = "0.58", features = [
+    "Win32_System_Threading",
+] }
+
+[profile.release]
+opt-level = 2

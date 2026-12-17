@@ -1,0 +1,4 @@
+# Runtime data — never commit (rebuilt by scans)
+data/
+__pycache__/
+*.pyc

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>River FIS — Intelligence Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/intel.css">
+<style>
+.action-chip.selected { border-color: var(--gold); background: var(--gold-dim); }
+.action-chip.selected .preset-icon, .action-chip.selected .preset-name { color: var(--gold); }
+.act-sel { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 5px; font-size: 11px; padding: 3px 6px; }
+.act-sel.delete { color: var(--red); border-color: var(--red); }
+.props-table tbody tr { cursor: pointer; }
+.props-table input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+.warnbar { margin: 0 28px 14px; padding: 12px 16px; border: 1px solid var(--amber); border-left: 3px solid var(--amber); border-radius: 8px; background: rgba(251,191,36,0.08); color: var(--amber); font-size: 12.5px; display: none; }
+
+.toplink { margin-left: auto; display: flex; gap: 10px; }
+.toplink a { color: var(--text-dim); text-decoration: none; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.toplink a:hover { color: var(--blue); border-color: var(--blue); }
+.props { padding: 0 28px 28px; }
+.props-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.props-table th { text-align: left; color: var(--text-muted); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+.props-table td { padding: 8px 12px; border-bottom: 1px solid var(--border-dim); vertical-align: top; }
+.props-table tr:hover td { background: var(--surface2); }
+.props-table tr.approved td { background: rgba(52,211,153,0.05); }
+.props-table tr.hold td { opacity: .55; }
+.name-before { color: var(--text); word-break: break-all; }
+.name-after { color: var(--green); word-break: break-all; }
+.dec-pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .06em; }
+.dec-pill.propose_smart { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+.dec-pill.propose_normalize { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+.dec-pill.protected { background: rgba(167,139,250,.1); color: var(--purple); border: 1px solid var(--purple); }
+.dec-pill.no_change { background: var(--surface3); color: var(--text-muted); border: 1px solid var(--border); }
+.mini-btn { border: 1px solid var(--border); background: var(--surface3); color: var(--text); padding: 4px 10px; border-radius: 5px; font-size: 11px; cursor: pointer; margin-right: 4px; }
+.mini-btn:hover { border-color: var(--blue); color: var(--blue); }
+.mini-btn.on-approve { background: rgba(52,211,153,.15); border-color: var(--green); color: var(--green); }
+.mini-btn.on-hold { background: rgba(248,113,113,.12); border-color: var(--red); color: var(--red); }
+.score { color: var(--gold); font-weight: 600; }
+.commit-bar { position: sticky; bottom: 0; }
+#applyResult { padding: 0 28px 28px; font-size: 13px; color: var(--green); display: none; }
+.filterbar { display: flex; gap: 8px; padding: 18px 28px 0; flex-wrap: wrap; align-items: center; }
+.filterbar .chip { border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim); padding: 6px 12px; border-radius: 14px; font-size: 11.5px; cursor: pointer; }
+.filterbar .chip.active { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+.filterbar input { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 7px 12px; font-size: 12px; font-family: "JetBrains Mono", monospace; min-width: 240px; }
+</style>
+</head>
+<body>
+
+<div class="window">
+
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="brand-block">
+      <div class="dots">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      </div>
+      <div class="brand-mark">R</div>
+      <div class="brand-text">
+        <div class="brand-name">RIVER <span>FIS</span></div>
+        <div class="brand-sub">Desktop Organizer</div>
+      </div>
+    </div>
+
+    <div class="mode-toggle">
+      <button class="mode-btn active simple">✨ Intelligence Mode</button>
+      <button class="mode-btn advanced" onclick="window.location.href='/search'">🔍 Search Mode</button>
+    </div>
+
+    <div class="utility">
+      <div class="toplink">
+        <a href="/">📁 Scan New Folder</a>
+        <a href="/report" id="reportLink">📋 Report</a>
+        <a href="/search">🔍 Search</a>
+        <a href="/crew">💬 Crew</a>
+      </div>
+      <div class="api-status">API connected</div>
+    </div>
+  </div>
+
+  <!-- Stat cards strip -->
+  <div class="stats-strip" id="statsStrip">
+    <div class="stat-card blue"><div class="stat-icon">📄</div><div><div class="stat-num" id="stFiles">0</div><div class="stat-lbl">Files</div></div></div>
+    <div class="stat-card gold"><div class="stat-icon">🏷</div><div><div class="stat-num" id="stProposals">0</div><div class="stat-lbl">Rename Proposals</div></div></div>
+    <div class="stat-card purple"><div class="stat-icon">✅</div><div><div class="stat-num" id="stApproved">0</div><div class="stat-lbl">Approved</div></div></div>
+    <div class="stat-card cyan"><div class="stat-icon">🛡</div><div><div class="stat-num" id="stProtected">0</div><div class="stat-lbl">Protected</div></div></div>
+    <div class="stat-card orange"><div class="stat-icon">⊜</div><div><div class="stat-num" id="stDupes">0</div><div class="stat-lbl">Duplicate Groups</div></div></div>
+    <div class="stat-card green"><div class="stat-icon">💾</div><div><div class="stat-num" id="stBytes">0</div><div class="stat-lbl">Bytes</div></div></div>
+  </div>
+
+  <!-- Page heading -->
+  <div class="page-head">
+    <div>
+      <a class="back-link" href="/">← Back to Scan</a>
+      <div class="page-title-row">
+        <div class="page-icon">✨</div>
+        <div>
+          <div class="page-title">File Intelligence · <span class="accent">Intelligence Mode</span></div>
+          <div class="page-sub" id="scopeSub">Preview first, safe defaults, nothing destructive without approval.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filterbar" id="filterbar" style="display:none;">
+    <div class="chip active" data-f="proposals">Proposals</div>
+    <div class="chip" data-f="approved">Approved</div>
+    <div class="chip" data-f="hold">On Hold</div>
+    <div class="chip" data-f="protected">Protected</div>
+    <div class="chip" data-f="all">All</div>
+    <input type="text" id="q" placeholder="filter by name or path…">
+    <span style="margin-left:auto" class="mono" id="rowCount"></span>
+  </div>
+  <div class="warnbar" id="warnbar"></div>
+
+  <!-- Proposals table -->
+  <div class="props">
+    <table class="props-table">
+      <thead>
+        <tr><th><input type="checkbox" id="selectAll" title="select all"></th><th>Current name</th><th>Proposed</th><th>Kind</th><th>Score</th><th>Action</th><th>Folder</th><th>Decision</th></tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="8" class="mono" style="color:var(--text-muted)">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div id="applyResult"></div>
+
+  <!-- Commit bar -->
+  <div class="commit-bar">
+    <div>
+      <div class="commit-msg-title">Ready to continue?</div>
+      <div class="commit-msg-sub">Approve renames above, then apply. Every rename is logged and undoable.</div>
+    </div>
+    <div class="commit-stats">
+      <div><div class="commit-stat-num" id="csReady">0</div><div class="commit-stat-lbl">Ready</div></div>
+      <div><div class="commit-stat-num" id="csApproved">0</div><div class="commit-stat-lbl">Approved</div></div>
+    </div>
+    <button class="open-plan-btn" onclick="organizeAll()">📂 Organize by Type</button>
+    <button class="open-plan-btn" onclick="approveAll()">✓ Approve All Proposals</button>
+    <button class="approve-btn" onclick="applyPlan()">
+      <div class="approve-title">✓ Approve &amp; Run Plan</div>
+      <div class="approve-sub">Renames only. Nothing destructive.</div>
+    </button>
+    <button class="open-plan-btn" onclick="undoLast()" id="undoBtn" style="display:none">↩ Undo Last</button>
+  </div>
+
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+let scanId = params.get('scan_id') || localStorage.getItem('riverScanId') || '';
+let rows = [];
+let filter = 'proposals';
+const q = document.getElementById('q');
+
+function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+async function init() {
+  if (!scanId) {
+    const scans = await (await fetch('/api/scans')).json();
+    if (scans.length) scanId = scans[0].scan_id;
+  }
+  if (!scanId) { document.getElementById('rows').innerHTML = '<tr><td colspan="8">No scan yet — <a href="/" style="color:var(--blue)">scan a folder first</a>.</td></tr>'; return; }
+  document.getElementById('reportLink').href = '/report?scan_id=' + encodeURIComponent(scanId);
+  const [props, scans] = await Promise.all([
+    fetch('/api/proposals?scan_id=' + encodeURIComponent(scanId)).then(r => r.json()),
+    fetch('/api/scans').then(r => r.json()),
+  ]);
+  rows = props;
+  const scan = scans.find(s => s.scan_id === scanId) || {};
+  document.getElementById('scopeSub').textContent = (scan.root || '') + ' · scan ' + scanId;
+  document.getElementById('stFiles').textContent = fmt(scan.files);
+  document.getElementById('stProposals').textContent = fmt(scan.changes_ready);
+  document.getElementById('stProtected').textContent = fmt(scan.protected_count);
+  document.getElementById('stDupes').textContent = fmt(scan.duplicate_groups);
+  document.getElementById('stBytes').textContent = fmt(scan.bytes);
+  document.getElementById('filterbar').style.display = 'flex';
+  // Auto-approve anything at 99%+ — mechanical normalizations are safe.
+  const autoIds = rows.filter(r => !r.rename_approved && (r.rename_score || 0) >= 0.99
+    && (r.rename_decision.startsWith('propose_') || r.action)).map(r => r.id);
+  if (autoIds.length) {
+    await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({scan_id: scanId, ids: autoIds, approved: true})});
+    rows.forEach(r => { if (autoIds.includes(r.id)) r.rename_approved = 1; });
+  }
+  // Below 90%: say something.
+  const low = rows.filter(r => (r.rename_score || 0) < 0.90 && (r.rename_score || 0) > 0
+    && (r.rename_decision.startsWith('propose_') || r.action));
+  const wb = document.getElementById('warnbar');
+  if (low.length) {
+    wb.style.display = 'block';
+    wb.textContent = `⚠ ${fmt(low.length)} item${low.length > 1 ? 's' : ''} below 90% confidence — worth a look before you run the plan.`;
+  } else wb.style.display = 'none';
+  render();
+  loadChangesets();
+}
+init();
+
+q.addEventListener('input', render);
+document.getElementById('selectAll').addEventListener('change', async function() {
+  const list = visible().filter(r => isProposal(r) || r.action);
+  const ids = list.map(r => r.id);
+  if (!ids.length) { this.checked = false; return; }
+  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, ids, approved: this.checked})});
+  rows.forEach(r => { if (ids.includes(r.id)) r.rename_approved = this.checked ? 1 : 0; });
+  render();
+});
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+  c.classList.add('active');
+  filter = c.dataset.f;
+  render();
+}));
+
+function isProposal(r) { return r.rename_decision === 'propose_normalize' || r.rename_decision === 'propose_smart'; }
+
+function visible() {
+  const needle = q.value.toLowerCase();
+  return rows.filter(r => {
+    if (filter === 'proposals' && !isProposal(r)) return false;
+    if (filter === 'approved' && !(r.rename_approved && isProposal(r))) return false;
+    if (filter === 'hold' && (r.rename_approved || !isProposal(r))) return false;
+    if (filter === 'protected' && r.rename_decision !== 'protected') return false;
+    if (filter === 'no_change' && r.rename_decision !== 'no_change') return false;
+    if (needle && !(r.name.toLowerCase().includes(needle) || (r.dir || '').toLowerCase().includes(needle))) return false;
+    return true;
+  });
+}
+
+function render() {
+  const list = visible();
+  const proposals = rows.filter(isProposal);
+  const approved = proposals.filter(r => r.rename_approved);
+  document.getElementById('stApproved').textContent = fmt(approved.length);
+  document.getElementById('csReady').textContent = fmt(proposals.length);
+  document.getElementById('csApproved').textContent = fmt(approved.length);
+  document.getElementById('rowCount').textContent = fmt(list.length) + ' rows';
+  const tb = document.getElementById('rows');
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="8" class="mono" style="color:var(--text-muted)">Nothing here.</td></tr>'; return; }
+  tb.innerHTML = list.slice(0, 800).map(r => {
+    const cls = r.rename_approved ? 'approved' : '';
+    const canDecide = isProposal(r) || r.action;
+    return `<tr class="${cls}" onclick="if(!event.target.closest('select,button,input,a'))toggleRow(${r.id})">
+      <td><input type="checkbox" ${r.rename_approved ? 'checked' : ''} ${canDecide ? '' : 'disabled'}
+        onchange="decide(${r.id}, this.checked)" title="approve / hold"></td>
+      <td class="name-before">${esc(r.name)}</td>
+      <td class="name-after">${isProposal(r) ? esc(r.proposed_name) : '—'}</td>
+      <td><span class="dec-pill ${r.rename_decision}">${r.rename_decision.replace('propose_', '')}</span></td>
+      <td class="score">${Math.round((r.rename_score || 0) * 100)}%</td>
+      <td>${r.is_dir ? '' : `
+        <select class="act-sel ${r.action === 'delete' ? 'delete' : ''}" onchange="setAction(${r.id}, this.value)">
+          <option value="" ${!r.action ? 'selected' : ''}>—</option>
+          <option value="rename" ${r.action === 'rename' ? 'selected' : ''}>rename</option>
+          <option value="move" ${r.action === 'move' ? 'selected' : ''}>organize</option>
+          <option value="delete" ${r.action === 'delete' ? 'selected' : ''}>delete</option>
+        </select>
+        <button class="mini-btn" onclick="runPaths(['${esc(r.path).replace(/'/g, "\\'")}'])" title="open with default app">▶</button>`}</td>
+      <td class="mono" style="color:var(--text-muted);font-size:11px">${esc(shortDir(r.dir))}</td>
+      <td>${canDecide
+        ? `<button class="mini-btn ${r.rename_approved ? 'on-approve' : ''}" onclick="decide(${r.id}, true)">approve</button>
+           <button class="mini-btn ${r.rename_approved ? '' : 'on-hold'}" onclick="decide(${r.id}, false)">hold</button>`
+        : `<span style="color:var(--text-muted);font-size:11px">${esc((r.protect_reason || r.rename_decision || '').slice(0, 42))}</span>`}</td>
+    </tr>`;
+  }).join('') + (list.length > 800 ? `<tr><td colspan="8" class="mono" style="color:var(--text-muted)">… ${fmt(list.length - 800)} more (narrow the filter)</td></tr>` : '');
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function shortDir(d) { return d ? (d.length > 46 ? '…' + d.slice(-45) : d) : ''; }
+
+async function toggleRow(id) {
+  const r = rows.find(x => x.id === id);
+  if (!r || (!isProposal(r) && !r.action)) return;
+  await decide(id, !r.rename_approved);
+}
+
+async function setAction(id, action) {
+  let target_dir = '';
+  if (action === 'move') {
+    const r = rows.find(x => x.id === id);
+    const ext = (r.ext || '').replace('.', '') || 'no_ext';
+    target_dir = r.dir + '\\_by_type\\' + ext;
+  }
+  await fetch('/api/act', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, ids: [id], action, target_dir})});
+  const r = rows.find(x => x.id === id);
+  if (r) { r.action = action; r.target_dir = target_dir; if (action) r.rename_approved = 1; }
+  render();
+}
+
+async function runPaths(paths) {
+  const res = await fetch('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({paths})});
+  const d = await res.json();
+  if (d.failed && d.failed.length) alert('Run failed:\n' + d.failed.join('\n'));
+}
+
+async function organizeAll() {
+  const items = rows.filter(r => !r.is_dir && r.rename_decision !== 'protected');
+  if (!items.length || !confirm(`Organize ${items.length} files into _by_type/<ext> folders?`)) return;
+  const ids = [];
+  for (const r of items) {
+    const ext = (r.ext || '').replace('.', '') || 'no_ext';
+    r.action = 'move'; r.target_dir = r.dir + '\\_by_type\\' + ext; r.rename_approved = 1;
+    ids.push(r.id);
+  }
+  await fetch('/api/act', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, action: 'move',
+      items: items.map(r => ({id: r.id, target_dir: r.target_dir}))})});
+  render();
+}
+
+async function decide(id, approved) {  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, ids: [id], approved})});
+  const r = rows.find(x => x.id === id);
+  if (r) r.rename_approved = approved ? 1 : 0;
+  render();
+}
+
+async function approveAll() {
+  const ids = rows.filter(r => isProposal(r) && !r.rename_approved).map(r => r.id);
+  if (!ids.length) return;
+  if (!confirm(`Approve all ${ids.length} proposals?`)) return;
+  await fetch('/api/decide', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, ids, approved: true})});
+  rows.forEach(r => { if (isProposal(r)) r.rename_approved = 1; });
+  render();
+}
+
+async function applyPlan() {
+  const n = rows.filter(r => isProposal(r) && r.rename_approved).length;
+  if (!n) { alert('Approve some proposals first.'); return; }
+  if (!confirm(`Apply ${n} approved renames? This writes to the scanned folder but every rename is undoable.`)) return;
+  const res = await fetch('/api/apply', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({scan_id: scanId, confirm: true})});
+  const data = await res.json();
+  if (!res.ok) { alert('Apply failed: ' + (data.error || res.status)); return; }
+  const el = document.getElementById('applyResult');
+  el.style.display = 'block';
+  el.textContent = `✓ Changeset ${data.changeset}: ${data.applied} renames applied` + (data.failed ? `, ${data.failed} failed` : '') + '. Use Undo Last to roll back.';
+  window.__lastChangeset = data.changeset;
+  document.getElementById('undoBtn').style.display = 'inline-block';
+  init();
+}
+
+let changesets = [];
+async function loadChangesets() {
+  changesets = await (await fetch('/api/changesets')).json();
+  const applied = changesets.find(c => c.status === 'applied');
+  if (applied) { window.__lastChangeset = applied.id; document.getElementById('undoBtn').style.display = 'inline-block'; }
+}
+
+async function undoLast() {
+  if (!window.__lastChangeset) return;
+  if (!confirm('Undo changeset ' + window.__lastChangeset + '?')) return;
+  const res = await fetch('/api/undo', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({changeset_id: window.__lastChangeset})});
+  const data = await res.json();
+  alert(`Undone: ${data.restored} files restored` + (data.errors && data.errors.length ? '\n' + data.errors.join('\n') : ''));
+  init();
+}
+</script>
+
+</body>
+</html>

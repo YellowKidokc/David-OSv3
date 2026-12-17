@@ -1,0 +1,6 @@
+name = "keeper"
+description = "The Keeper — always-on janitor: dupes, naming pipeline, notifications, ruling loop"
+status = "migrating"
+port = 8972
+data_dir = ".data/keeper"
+may_import = ["engine", "scripts"]
